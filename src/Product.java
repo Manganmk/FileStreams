@@ -1,8 +1,16 @@
+import java.io.IOException;
+import java.io.RandomAccessFile;
+import java.io.Serializable;
 import java.util.Objects;
 
 
-public class Product
+public class Product implements Serializable
 {
+    public static final int ID_LENGTH = 6;
+    public static final int NAME_LENGTH = 35;
+    public static final int DESCRIPTION_LENGTH = 75;
+    public static final int RECORD_SIZE = (ID_LENGTH + NAME_LENGTH + DESCRIPTION_LENGTH) * Character.BYTES + Double.BYTES;
+
     private String ID;
     private String name;
     private String description;
@@ -67,6 +75,64 @@ public class Product
             throw new IllegalArgumentException("Cost cannot be negative: " + cost);
         }
         this.cost = cost;
+    }
+
+
+    public String getPaddedID()
+    {
+        return pad(ID, ID_LENGTH);
+    }
+
+
+    public String getPaddedName()
+    {
+        return pad(name, NAME_LENGTH);
+    }
+
+
+    public String getPaddedDescription()
+    {
+        return pad(description, DESCRIPTION_LENGTH);
+    }
+
+
+    public static String pad(String text, int length)
+    {
+        if (text.length() > length)
+        {
+            return text.substring(0, length);
+        }
+        return String.format("%-" + length + "s", text);
+    }
+
+
+    public void writeRandomRecord(RandomAccessFile file) throws IOException
+    {
+        file.writeChars(getPaddedID());
+        file.writeChars(getPaddedName());
+        file.writeChars(getPaddedDescription());
+        file.writeDouble(cost);
+    }
+
+
+    public static Product readRandomRecord(RandomAccessFile file) throws IOException
+    {
+        String ID = readFixedString(file, ID_LENGTH);
+        String name = readFixedString(file, NAME_LENGTH);
+        String description = readFixedString(file, DESCRIPTION_LENGTH);
+        double cost = file.readDouble();
+        return new Product(ID, name, description, cost);
+    }
+
+
+    private static String readFixedString(RandomAccessFile file, int length) throws IOException
+    {
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < length; i++)
+        {
+            text.append(file.readChar());
+        }
+        return text.toString().trim();
     }
 
 
